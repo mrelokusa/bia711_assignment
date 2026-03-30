@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIA 711 – AEC Data Management | Group 7</title>
+<style>
+  :root {
+    --navy:   #0d2240;
+    --blue:   #1a56a0;
+    --sky:    #3b82c4;
+    --amber:  #e07b1a;
+    --green:  #2a7a4b;
+    --red:    #b83232;
+    --white:  #ffffff;
+    --off:    #f5f7fa;
+    --border: #d0d8e4;
+    --text:   #111827;
+    --muted:  #4b5563;
+    --light:  #e8eef6;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #1a1a2e;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── SLIDE CONTAINER ─────────────────────────────────────────────────────── */
+  .deck { width: 100%; height: 100vh; position: relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── SLIDE HEADER ────────────────────────────────────────────────────────── */
+  .slide-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 18px 52px 16px;
+    flex-shrink: 0;
+  }
+  .slide-header .eyebrow {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 4px;
+  }
+  .slide-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--white);
+    max-width: 900px;
+  }
+  .slide-header h1 em {
+    color: #7eb8f5;
+    font-style: normal;
+  }
+
+  /* ── SLIDE BODY ──────────────────────────────────────────────────────────── */
+  .slide-body {
+    flex: 1;
+    overflow: hidden;
+    padding: 22px 52px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── COVER SLIDE ─────────────────────────────────────────────────────────── */
+  .cover {
+    background: var(--navy);
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0 80px;
+    gap: 0;
+  }
+  .cover-tag {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 18px;
+  }
+  .cover h1 {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.15;
+    max-width: 780px;
+    margin-bottom: 12px;
+  }
+  .cover h1 span { color: #7eb8f5; }
+  .cover-sub {
+    font-size: 17px;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 40px;
+    max-width: 600px;
+  }
+  .cover-divider {
+    width: 56px;
+    height: 3px;
+    background: var(--amber);
+    margin-bottom: 32px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 48px;
+  }
+  .cover-meta-item .label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 4px;
+  }
+  .cover-meta-item .val {
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 500;
+  }
+
+  /* ── AGENDA ──────────────────────────────────────────────────────────────── */
+  .agenda-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .agenda-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .agenda-card .num {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--light);
+    line-height: 1;
+    position: absolute;
+    top: 14px;
+    right: 18px;
+  }
+  .agenda-card .part {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sky);
+    font-weight: 600;
+  }
+  .agenda-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.3;
+  }
+  .agenda-card ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .agenda-card ul li {
+    font-size: 11.5px;
+    color: var(--muted);
+    padding-left: 12px;
+    position: relative;
+    line-height: 1.4;
+  }
+  .agenda-card ul li::before {
+    content: '–';
+    position: absolute;
+    left: 0;
+    color: var(--sky);
+  }
+
+  /* ── GENERIC LAYOUTS ─────────────────────────────────────────────────────── */
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
+  .cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; flex: 1; }
+  .cols-5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; flex: 1; }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card.accent-top { border-top: 3px solid var(--blue); }
+  .card.accent-amber { border-top: 3px solid var(--amber); }
+  .card.accent-red   { border-top: 3px solid var(--red); }
+  .card.accent-green { border-top: 3px solid var(--green); }
+  .card.accent-sky   { border-top: 3px solid var(--sky); }
+
+  .card .card-tag {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--sky);
+    font-weight: 700;
+  }
+  .card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.3;
+  }
+  .card p, .card li {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .card ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .card ul li { padding-left: 12px; position: relative; }
+  .card ul li::before { content: '–'; position: absolute; left: 0; color: var(--sky); }
+
+  /* ── FULL-WIDTH TABLE ────────────────────────────────────────────────────── */
+  .ftable { width: 100%; border-collapse: collapse; font-size: 11.5px; flex: 1; }
+  .ftable thead th {
+    background: var(--navy);
+    color: var(--white);
+    padding: 9px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .ftable tbody tr:nth-child(even) { background: var(--off); }
+  .ftable tbody td {
+    padding: 9px 14px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.45;
+  }
+  .ftable tbody td:first-child { font-weight: 600; color: var(--navy); white-space: nowrap; }
+
+  /* ── CALLOUT BOX ─────────────────────────────────────────────────────────── */
+  .callout {
+    border-left: 4px solid var(--blue);
+    background: var(--light);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    color: var(--navy);
+    line-height: 1.5;
+    margin-top: auto;
+  }
+  .callout.amber { border-color: var(--amber); background: #fff8ef; color: #7a3c00; }
+  .callout.green { border-color: var(--green); background: #edf7f1; color: #1a4d30; }
+  .callout.red   { border-color: var(--red);   background: #fdf0f0; color: #6b1717; }
+  .callout strong { font-weight: 700; }
+
+  /* ── PORTER VALUE CHAIN ──────────────────────────────────────────────────── */
+  .vc-wrap { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .vc-primary {
+    display: grid;
+    grid-template-columns: repeat(5,1fr) 52px;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    flex: 1;
+  }
+  .vc-cell {
+    padding: 10px 10px 8px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .vc-cell:last-child { border-right: none; }
+  .vc-cell .vc-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--navy);
+    background: var(--light);
+    padding: 3px 6px;
+    border-radius: 3px;
+    text-align: center;
+  }
+  .vc-cell ul { list-style: none; padding: 0; }
+  .vc-cell ul li {
+    font-size: 10.5px;
+    color: var(--muted);
+    padding: 2px 0 2px 10px;
+    position: relative;
+    line-height: 1.35;
+  }
+  .vc-cell ul li::before { content: '·'; position: absolute; left: 2px; color: var(--sky); font-size: 14px; line-height: 1; }
+  .vc-margin {
+    background: var(--amber);
+    writing-mode: vertical-lr;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 2px;
+  }
+  .vc-support {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .vc-support-row {
+    display: grid;
+    grid-template-columns: 170px 1fr 52px;
+    border-bottom: 1px solid var(--border);
+  }
+  .vc-support-row:last-child { border-bottom: none; }
+  .vc-support-row .sup-label {
+    background: var(--off);
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+  .vc-support-row .sup-text {
+    padding: 8px 14px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+  }
+  .vc-support-row .sup-margin {
+    background: var(--amber);
+    opacity: 0.7;
+    border-left: 1px solid var(--border);
+  }
+  .vc-section-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    padding: 2px 0;
+  }
+
+  /* ── MATURITY SCALE ──────────────────────────────────────────────────────── */
+  .maturity-bar {
+    display: flex;
+    gap: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    height: 44px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+  }
+  .maturity-step {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.7);
+    background: var(--border);
+    border-right: 2px solid var(--white);
+    gap: 1px;
+    transition: all 0.2s;
+  }
+  .maturity-step .lnum { font-size: 14px; font-weight: 800; }
+  .maturity-step.active-level {
+    background: var(--amber);
+    color: var(--white);
+    transform: scaleY(1.08);
+  }
+  .maturity-step:nth-child(1) { background: #c0392b; }
+  .maturity-step:nth-child(2) { background: #e07b1a; }
+  .maturity-step:nth-child(3) { background: #2980b9; }
+  .maturity-step:nth-child(4) { background: #27ae60; }
+  .maturity-step:nth-child(5) { background: #1a2744; }
+  .maturity-step.current {
+    outline: 4px solid var(--amber);
+    outline-offset: -4px;
+    transform: scaleY(1.12);
+    z-index: 2;
+    position: relative;
+  }
+  .maturity-step.current::after {
+    content: 'AEC NOW';
+    position: absolute;
+    bottom: -18px;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--amber);
+    font-weight: 800;
+  }
+
+  /* ── PROCESS MAP (swim lane) ─────────────────────────────────────────────── */
+  .swimlane-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .swimlane-header {
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+    background: var(--navy);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .swimlane-header div { padding: 7px 4px; border-right: 1px solid rgba(255,255,255,0.15); }
+  .swimlane-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 100px repeat(4, 1fr);
+  }
+  .lane-label {
+    background: var(--light);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 4px;
+  }
+  .lane-cell {
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+  }
+  .proc-box {
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 10px;
+    text-align: center;
+    color: var(--navy);
+    font-weight: 600;
+    background: var(--white);
+    width: 100%;
+  }
+  .proc-box.blue-box { background: var(--light); border-color: var(--blue); }
+  .proc-box.amber-box { background: #fff5e6; border-color: var(--amber); }
+  .proc-box.green-box { background: #edf7f1; border-color: var(--green); }
+  .proc-arrow { font-size: 14px; color: var(--sky); line-height: 1; }
+  .data-tag {
+    font-size: 9px;
+    background: var(--navy);
+    color: var(--white);
+    padding: 2px 6px;
+    border-radius: 10px;
+  }
+
+  /* ── GAP CARDS ───────────────────────────────────────────────────────────── */
+  .gap-card {
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--red);
+    padding: 16px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gap-card .gap-num {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red);
+    font-weight: 700;
+  }
+  .gap-card h3 { font-size: 13.5px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+  .gap-card p  { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .gap-card .impact {
+    margin-top: 6px;
+    padding: 7px 10px;
+    background: #fdf0f0;
+    border-radius: 4px;
+    font-size: 10.5px;
+    color: #6b1717;
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  /* ── IMPROVEMENT CARDS ───────────────────────────────────────────────────── */
+  .imp-card {
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--green);
+    border-radius: 6px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .imp-card .imp-num {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--green);
+    font-weight: 700;
+  }
+  .imp-card h3 { font-size: 13px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+  .imp-card p  { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+  /* ── ARCHITECTURE LAYERS ─────────────────────────────────────────────────── */
+  .arch-layers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .arch-layer {
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .arch-layer-header {
+    padding: 10px 10px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--white);
+    text-align: center;
+    line-height: 1.3;
+  }
+  .arch-layer-body {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .arch-item {
+    background: var(--off);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--navy);
+    text-align: center;
+  }
+  .arch-item.sub { font-weight: 400; color: var(--muted); font-size: 10px; }
+  .arch-arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .arch-arrow {
+    font-size: 20px;
+    color: var(--navy);
+    opacity: 0.4;
+  }
+
+  /* ── STRATEGIC DELIVERY ──────────────────────────────────────────────────── */
+  .delivery-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto 1fr 1fr;
+    gap: 10px;
+    flex: 1;
+  }
+  .delivery-header {
+    padding: 8px 14px;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .delivery-cell {
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .delivery-cell .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  /* ── RISK GRID ───────────────────────────────────────────────────────────── */
+  .risk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .risk-row {
+    display: grid;
+    grid-template-columns: 26px 220px 1fr 80px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--off);
+  }
+  .risk-num {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--light);
+    /* fallback – overridden below */
+  }
+  .risk-name { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+  .risk-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .risk-badge {
+    text-align: center;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-high   { background: #fde8e8; color: #7a1f1f; }
+  .badge-medium { background: #fff5e6; color: #7a3c00; }
+
+  /* ── NAVIGATION ──────────────────────────────────────────────────────────── */
+  .nav {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(13,34,64,0.92);
+    backdrop-filter: blur(8px);
+    border-radius: 30px;
+    padding: 8px 20px;
+    z-index: 100;
+  }
+  .nav-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: rgba(255,255,255,0.8);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.25); }
+  .nav-counter {
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-width: 60px;
+    text-align: center;
+  }
+  .nav-dots {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .nav-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-dot.active { background: var(--amber); width: 18px; border-radius: 3px; }
+
+  /* ── FOOTER ──────────────────────────────────────────────────────────────── */
+  .slide-footer {
+    flex-shrink: 0;
+    padding: 4px 52px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+  }
+  .slide-footer span {
+    font-size: 9px;
+    color: #aaa;
+    letter-spacing: 1px;
+  }
+
+  /* ── SECTION DIVIDER SLIDE ───────────────────────────────────────────────── */
+  .section-divider {
+    background: var(--navy);
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0 80px;
+  }
+  .section-divider .sec-part {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .section-divider h2 {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--white);
+    max-width: 680px;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+  .section-divider p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    max-width: 520px;
+    line-height: 1.6;
+  }
+
+  /* scrollbar hide */
+  ::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 1: COVER -->
+<div class="slide active cover" id="s1">
+  <div class="cover-tag">BIA 711 &nbsp;·&nbsp; Data Management &nbsp;·&nbsp; Group 7</div>
+  <h1>Africa Explosives<br><span>Corporation</span></h1>
+  <div class="cover-sub">Business Strategy, Value Chain,<br>Data Governance and Data Architecture</div>
+  <div class="cover-divider"></div>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><div class="label">Institution</div><div class="val">University of the Western Cape</div></div>
+    <div class="cover-meta-item"><div class="label">Faculty</div><div class="val">Economic and Management Sciences</div></div>
+    <div class="cover-meta-item"><div class="label">Due Date</div><div class="val">Monday, 30 March 2026</div></div>
+    <div class="cover-meta-item"><div class="label">Group</div><div class="val">Taliwe · Tsobo · Tshitshonga · Zondi</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 2: AGENDA -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <div class="eyebrow">Overview</div>
+    <h1>This deck covers four integrated analyses of AEC's data transformation journey</h1>
+  </div>
+  <div class="slide-body">
+    <div class="agenda-grid">
+      <div class="agenda-card" style="border-top:3px solid #1a56a0">
+        <div class="num">1</div>
+        <div class="part">Part 1</div>
+        <h3>Strategic Analysis</h3>
+        <ul>
+          <li>5 strategic objectives</li>
+          <li>How data enables each objective</li>
+          <li>5 key strategic risks</li>
+        </ul>
+      </div>
+      <div class="agenda-card" style="border-top:3px solid #3b82c4">
+        <div class="num">2</div>
+        <div class="part">Part 2</div>
+        <h3>Business Process Value Chain</h3>
+        <ul>
+          <li>Porter's value chain model</li>
+          <li>3 critical processes mapped</li>
+          <li>Data flows and stakeholders</li>
+        </ul>
+      </div>
+      <div class="agenda-card" style="border-top:3px solid #e07b1a">
+        <div class="num">3</div>
+        <div class="part">Part 3</div>
+        <h3>Data Governance Maturity</h3>
+        <ul>
+          <li>DAMA DMM assessment</li>
+          <li>Current state: Level 1</li>
+          <li>3 critical gaps</li>
+          <li>4 proposed improvements</li>
+        </ul>
+      </div>
+      <div class="agenda-card" style="border-top:3px solid #2a7a4b">
+        <div class="num">4</div>
+        <div class="part">Part 4</div>
+        <h3>Data Architecture</h3>
+        <ul>
+          <li>5-layer medallion platform</li>
+          <li>Architecture diagram</li>
+          <li>Strategic goal alignment</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <strong>Central question:</strong> AEC is transitioning from a paper-based, intuition-driven organisation to a data-driven enterprise. What data strategy, governance, and architecture changes are required to make this transformation succeed?
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 2 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 3: STRATEGIC OBJECTIVES -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <div class="eyebrow">Part 1 · Strategic Analysis</div>
+    <h1>AEC's five strategic objectives all converge on a single requirement: <em>better data</em></h1>
+  </div>
+  <div class="slide-body">
+    <div class="cols-5" style="align-items:stretch">
+      <div class="card accent-top">
+        <div class="card-tag">Objective 1</div>
+        <h3>Manufacturing Expansion</h3>
+        <p>Upgrade factories and improve operational monitoring to compete with international explosives companies as regional demand grows.</p>
+      </div>
+      <div class="card accent-sky">
+        <div class="card-tag">Objective 2</div>
+        <h3>Digital Transformation</h3>
+        <p>Shift from manual, paper-based processes to integrated digital systems via ERP implementation, reducing errors and improving efficiency.</p>
+      </div>
+      <div class="card accent-amber">
+        <div class="card-tag">Objective 3</div>
+        <h3>International Partnerships</h3>
+        <p>Strengthen ties with European and Turkish partners by improving compliance, transparency, and material traceability.</p>
+      </div>
+      <div class="card accent-green">
+        <div class="card-tag">Objective 4</div>
+        <h3>Data-Driven Decisions</h3>
+        <p>Replace intuition-based decision making with analytics and dashboards that deliver evidence-backed insights to leadership.</p>
+      </div>
+      <div class="card" style="border-top:3px solid #7c3aed">
+        <div class="card-tag" style="color:#7c3aed">Objective 5</div>
+        <h3>Operational Excellence</h3>
+        <p>Eliminate manual data entry and duplicate work. Achieve real-time visibility to improve speed, accuracy, and reliability.</p>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:14px">
+      <strong>Key insight:</strong> None of these five objectives is achievable without addressing AEC's underlying data quality, governance, and integration deficits. Data is not a supporting activity here — it is the primary enabler.
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 3 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 4: DATA ENABLES STRATEGY -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <div class="eyebrow">Part 1 · Strategic Analysis</div>
+    <h1>Data plays a distinct enabling role for each of AEC's five strategic priorities</h1>
+  </div>
+  <div class="slide-body">
+    <table class="ftable">
+      <thead>
+        <tr>
+          <th>Strategic Objective</th>
+          <th>How Data Enables It</th>
+          <th>Critical Data Assets Required</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Manufacturing Expansion</td>
+          <td>Real-time production data tracks output volumes, quality, and equipment performance; historical data enables demand forecasting and capacity planning</td>
+          <td>Production records, equipment telemetry, inventory data, quality metrics</td>
+        </tr>
+        <tr>
+          <td>Digital Transformation</td>
+          <td>Clean, well-organised data is the prerequisite for a successful ERP rollout; process data exposes the 10–15 day permit delay for digitisation</td>
+          <td>Process data, cycle times, error rates, system integration logs</td>
+        </tr>
+        <tr>
+          <td>International Partnerships</td>
+          <td>Traceability data tracks explosives through the supply chain; compliance records and audit logs demonstrate regulatory adherence to partners</td>
+          <td>Chain-of-custody records, export compliance logs, audit trails</td>
+        </tr>
+        <tr>
+          <td>Data-Driven Decision Making</td>
+          <td>Integrated operational, financial, and regulatory data feeds dashboards that cut insight delivery from weeks to real time</td>
+          <td>Consolidated data warehouse, cross-domain analytics, KPI dashboards</td>
+        </tr>
+        <tr>
+          <td>Operational Excellence</td>
+          <td>Process data (cycle times, error rates, duplicate entries) surfaces inefficiencies; integrated systems eliminate manual re-entry across departments</td>
+          <td>Workflow logs, error reports, duplicate detection flags, throughput data</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 4 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 5: STRATEGIC RISKS -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <div class="eyebrow">Part 1 · Strategic Analysis</div>
+    <h1>Five data-related risks threaten AEC's transformation if left unaddressed</h1>
+  </div>
+  <div class="slide-body">
+    <div class="risk-list">
+      <div class="risk-row">
+        <div class="risk-num" style="color:#c0392b;font-size:18px;font-weight:800">1</div>
+        <div class="risk-name">Data Silos Undermine Integration</div>
+        <div class="risk-desc">Departments use disconnected spreadsheets and systems. The ERP will replicate the fragmentation problem unless integration is addressed first.</div>
+        <div class="risk-badge badge-high">High</div>
+      </div>
+      <div class="risk-row">
+        <div class="risk-num" style="color:#c0392b;font-size:18px;font-weight:800">2</div>
+        <div class="risk-name">Poor Data Quality Corrupts Decisions</div>
+        <div class="risk-desc">Duplicate customer records and inconsistent formats mean dashboards will produce misleading insights — worse than intuition-based decisions.</div>
+        <div class="risk-badge badge-high">High</div>
+      </div>
+      <div class="risk-row">
+        <div class="risk-num" style="color:#e07b1a;font-size:18px;font-weight:800">3</div>
+        <div class="risk-name">Absence of Data Governance</div>
+        <div class="risk-desc">No data ownership, no quality monitoring, no accountability structure. Even post-ERP, data problems will persist without governance in place.</div>
+        <div class="risk-badge badge-high">High</div>
+      </div>
+      <div class="risk-row">
+        <div class="risk-num" style="color:#e07b1a;font-size:18px;font-weight:800">4</div>
+        <div class="risk-name">Regulatory and Compliance Exposure</div>
+        <div class="risk-desc">As manufacturer and national regulator of explosives, failure to track and trace materials could result in legal, safety, and reputational consequences.</div>
+        <div class="risk-badge badge-high">High</div>
+      </div>
+      <div class="risk-row">
+        <div class="risk-num" style="color:#2980b9;font-size:18px;font-weight:800">5</div>
+        <div class="risk-name">Loss of Institutional Knowledge</div>
+        <div class="risk-desc">Current processes rely on informal know-how stored in Excel or employee memory. Poorly managed digitisation risks losing this knowledge permanently.</div>
+        <div class="risk-badge badge-medium">Medium</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 5 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 6: VALUE CHAIN -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <div class="eyebrow">Part 2 · Business Process Value Chain</div>
+    <h1>AEC's value chain spans five primary activities and four support functions — all data-intensive</h1>
+  </div>
+  <div class="slide-body">
+    <div class="vc-wrap">
+      <div class="vc-section-label">PRIMARY ACTIVITIES</div>
+      <div class="vc-primary">
+        <div class="vc-cell" style="background:#e8eef6">
+          <div class="vc-label">① Inbound Logistics</div>
+          <ul>
+            <li>Storage of ammunition and explosives</li>
+            <li>Raw materials delivered to factories</li>
+            <li>Inventory data management</li>
+          </ul>
+        </div>
+        <div class="vc-cell" style="background:#ddeaf7">
+          <div class="vc-label">② Operations</div>
+          <ul>
+            <li>Permit approval for businesses</li>
+            <li>Manufactures explosives and ammunition</li>
+            <li>Provides blasting services</li>
+            <li>Monitors explosive usage nationally</li>
+          </ul>
+        </div>
+        <div class="vc-cell" style="background:#d1e4f5">
+          <div class="vc-label">③ Outbound Logistics</div>
+          <ul>
+            <li>Products stored at manufacturing plants</li>
+            <li>Approved permits returned to applicants</li>
+            <li>Deliver explosives and fulfil orders</li>
+          </ul>
+        </div>
+        <div class="vc-cell" style="background:#c5ddf3">
+          <div class="vc-label">④ Marketing &amp; Sales</div>
+          <ul>
+            <li>Regional market expansion</li>
+            <li>Collaboration with European and Turkish partners</li>
+            <li>Knowledge exchange in global markets</li>
+          </ul>
+        </div>
+        <div class="vc-cell" style="background:#b8d6f1">
+          <div class="vc-label">⑤ Service</div>
+          <ul>
+            <li>Feedback on permit process</li>
+            <li>Customer complaint resolution</li>
+            <li>Returns and refunds process</li>
+            <li>Quality assurance</li>
+          </ul>
+        </div>
+        <div class="vc-margin">MARGIN</div>
+      </div>
+      <div class="vc-section-label" style="margin-top:8px">SUPPORT ACTIVITIES</div>
+      <div class="vc-support">
+        <div class="vc-support-row">
+          <div class="sup-label">Firm Infrastructure</div>
+          <div class="sup-text">Management structure drives business strategy; legal department provides regulatory oversight</div>
+          <div class="sup-margin"></div>
+        </div>
+        <div class="vc-support-row">
+          <div class="sup-label">Human Resource Mgmt</div>
+          <div class="sup-text">Staff in operations, HR, and management are central to delivering AEC's mandate</div>
+          <div class="sup-margin"></div>
+        </div>
+        <div class="vc-support-row">
+          <div class="sup-label">Technology Development</div>
+          <div class="sup-text">MySQL, PHP applications, Excel; transitioning to ERP to modernise operations</div>
+          <div class="sup-margin"></div>
+        </div>
+        <div class="vc-support-row">
+          <div class="sup-label">Procurement</div>
+          <div class="sup-text">Raw materials sourced from multiple suppliers at competitive quality and price</div>
+          <div class="sup-margin"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 6 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 7: 3 KEY PROCESSES -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <div class="eyebrow">Part 2 · Business Process Value Chain</div>
+    <h1>Three core processes generate AEC's most critical data — and carry the highest data risk</h1>
+  </div>
+  <div class="slide-body">
+    <div class="cols-3" style="align-items:stretch">
+      <div class="card accent-top">
+        <div class="card-tag">Process 1</div>
+        <h3>Permit Approval</h3>
+        <p style="margin-bottom:6px;font-size:12px;font-weight:600;color:var(--navy)">Data Required</p>
+        <ul>
+          <li>Business applications and records</li>
+          <li>Safety process documentation</li>
+          <li>Invoices and review documents</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Key Stakeholders</p>
+        <ul>
+          <li>Mining companies (applicants)</li>
+          <li>General Secretariat, safety engineers</li>
+          <li>Executives and regulatory authorities</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Data Role</p>
+        <p>Submitted data enables informed permit decisions; inadequate safety data triggers rejection. Currently takes 10–15 days across 7 manual steps.</p>
+      </div>
+      <div class="card accent-sky">
+        <div class="card-tag">Process 2</div>
+        <h3>Manufacturing Explosives &amp; Ammunition</h3>
+        <p style="margin-bottom:6px;font-size:12px;font-weight:600;color:var(--navy)">Data Required</p>
+        <ul>
+          <li>Purchase orders from businesses</li>
+          <li>Inventory and stock data</li>
+          <li>Sales data and production records</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Key Stakeholders</p>
+        <ul>
+          <li>Mining and defence industry clients</li>
+          <li>AEC manufacturing staff</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Data Role</p>
+        <p>Stock availability data determines production scheduling; purchasing decisions for raw materials are driven by demand and inventory data.</p>
+      </div>
+      <div class="card accent-amber">
+        <div class="card-tag">Process 3</div>
+        <h3>Regulating &amp; Monitoring Explosives Use</h3>
+        <p style="margin-bottom:6px;font-size:12px;font-weight:600;color:var(--navy)">Data Required</p>
+        <ul>
+          <li>Permit details: locations, storage, blasting schedules</li>
+          <li>Review documents from businesses</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Key Stakeholders</p>
+        <ul>
+          <li>Mining companies</li>
+          <li>AEC vetting staff and regulatory authorities</li>
+        </ul>
+        <p style="margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--navy)">Data Role</p>
+        <p>Logistics, storage, and purchase data allows AEC to monitor compliance and ensure all permitted companies operate within regulations.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 7 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 8: PROCESS MAP -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <div class="eyebrow">Part 2 · Critical Process Deep-Dive</div>
+    <h1>Manufacturing is the critical value-creating process: from customer order to delivery confirmation</h1>
+  </div>
+  <div class="slide-body">
+    <div class="swimlane-wrap">
+      <div class="swimlane-header">
+        <div>Actor</div>
+        <div>Step 1–2</div>
+        <div>Step 3–4</div>
+        <div>Step 5–6</div>
+        <div>Step 7</div>
+      </div>
+      <div class="swimlane-body">
+        <div class="lane-label">Customer</div>
+        <div class="lane-cell">
+          <div class="proc-box blue-box">Select Product</div>
+          <div class="proc-arrow">↓</div>
+          <div class="proc-box blue-box">Place Order</div>
+          <div class="data-tag">Purchase Order</div>
+        </div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell">
+          <div class="proc-box green-box">Receive Order</div>
+        </div>
+
+        <div class="lane-label">Sales Dept.</div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell">
+          <div class="proc-box blue-box">Order Received</div>
+          <div class="proc-arrow">↓</div>
+          <div class="proc-box amber-box">Invoice Approved</div>
+        </div>
+        <div class="lane-cell">
+          <div class="proc-box blue-box">Create Shipping Order</div>
+          <div class="data-tag">Shipping Order</div>
+        </div>
+        <div class="lane-cell"></div>
+
+        <div class="lane-label">Manufacturing</div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell">
+          <div class="proc-box amber-box">Receive Specs &amp; Manufacture</div>
+          <div class="proc-arrow">↓</div>
+          <div class="proc-box amber-box">Prepare Shipment</div>
+        </div>
+        <div class="lane-cell"></div>
+
+        <div class="lane-label">Courier</div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell"></div>
+        <div class="lane-cell">
+          <div class="proc-box green-box">Dispatch Order</div>
+          <div class="data-tag">Order Confirmation</div>
+        </div>
+      </div>
+    </div>
+    <div class="callout amber" style="margin-top:10px;font-size:11px">
+      <strong>Data gap identified:</strong> Each handoff between lanes currently involves manual re-entry of data. The integration layer in the proposed architecture eliminates this, reducing errors and cutting cycle time.
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 8 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 9: DAMA MATURITY -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <div class="eyebrow">Part 3 · Data Governance Maturity</div>
+    <h1>AEC sits at <em>Level 1 (Initial)</em> on the DAMA DMM scale — the lowest rung — across almost all dimensions</h1>
+  </div>
+  <div class="slide-body">
+    <div style="margin-bottom:28px;position:relative">
+      <div class="maturity-bar">
+        <div class="maturity-step current"><span class="lnum">1</span><span>Initial</span></div>
+        <div class="maturity-step"><span class="lnum">2</span><span>Repeatable</span></div>
+        <div class="maturity-step"><span class="lnum">3</span><span>Defined</span></div>
+        <div class="maturity-step"><span class="lnum">4</span><span>Managed</span></div>
+        <div class="maturity-step"><span class="lnum">5</span><span>Optimising</span></div>
+      </div>
+    </div>
+    <table class="ftable" style="margin-top:14px">
+      <thead>
+        <tr><th>DAMA Dimension</th><th>AEC's Level</th><th>Evidence from Case Study</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Data Management Strategy</td>
+          <td><span style="color:#c0392b;font-weight:700">Level 1</span></td>
+          <td>No formal enterprise-wide strategy. Digital transformation programme in early stages only. Decision making "relies heavily on intuition rather than reliable data."</td>
+        </tr>
+        <tr>
+          <td>Data Governance</td>
+          <td><span style="color:#c0392b;font-weight:700">Level 1</span></td>
+          <td>"No clear data ownership exists, and there are no formal data quality monitoring processes." No governance structures, no stewards, no accountability.</td>
+        </tr>
+        <tr>
+          <td>Data Quality</td>
+          <td><span style="color:#c0392b;font-weight:700">Level 1</span></td>
+          <td>Duplicate customer records, missing values, inconsistent formats across systems. No monitoring or correction processes in place.</td>
+        </tr>
+        <tr>
+          <td>Platform and Architecture</td>
+          <td><span style="color:#e07b1a;font-weight:700">Level 1–2</span></td>
+          <td>Fragmented environment: MySQL, PHP apps, Excel, Python scripts — poorly integrated. Data transferred manually. Some technology exists but no enterprise architecture.</td>
+        </tr>
+        <tr>
+          <td>Data Operations</td>
+          <td><span style="color:#e07b1a;font-weight:700">Level 1–2</span></td>
+          <td>Permit approval is defined but data flows remain manual and undocumented. Some process definition emerging but no systemic operational maturity.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout red" style="margin-top:10px;font-size:11px">
+      <strong>Overall verdict:</strong> AEC is at Level 1 (Initial) across most DAMA dimensions. The ERP implementation is the first meaningful step toward improvement, but it has not yet translated into measurable governance capability.
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 9 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 10: 3 GAPS -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <div class="eyebrow">Part 3 · Data Governance Maturity</div>
+    <h1>Three critical governance gaps make AEC's data-driven ambition structurally impossible today</h1>
+  </div>
+  <div class="slide-body">
+    <div class="cols-3" style="align-items:stretch">
+      <div class="gap-card">
+        <div class="gap-num">Gap 1</div>
+        <h3>No Data Ownership or Accountability</h3>
+        <p>Departments manage their own spreadsheets and systems with no central accountability for data accuracy or consistency. When data problems arise — duplicate records, missing permit information — there is no designated person to resolve them.</p>
+        <p style="margin-top:6px">According to DAMA DMBOK, data stewardship and ownership are foundational requirements for any functional governance programme. Without them, quality improvements cannot be sustained.</p>
+        <div class="impact">Impact: Quality problems will persist even after the ERP goes live.</div>
+      </div>
+      <div class="gap-card">
+        <div class="gap-num">Gap 2</div>
+        <h3>No Metadata Management or Data Dictionary</h3>
+        <p>There is no centralised data dictionary. Employees across departments interpret the same data fields differently, resulting in inconsistent reporting and unreliable analytics.</p>
+        <p style="margin-top:6px">For an organisation with regulatory responsibilities — tracking explosive materials, issuing permits, ensuring safety compliance — this gap carries serious operational and legal risk. International partners require improved traceability, making this gap particularly concerning.</p>
+        <div class="impact">Impact: Definitional inconsistencies undermine every reporting and compliance effort.</div>
+      </div>
+      <div class="gap-card">
+        <div class="gap-num">Gap 3</div>
+        <h3>No Data Quality Standards or Monitoring</h3>
+        <p>AEC has no formal processes for monitoring, measuring, or improving data quality. The result is duplicate records, incomplete data, and inconsistent formats. Management reports are produced manually and arrive weeks after operational events occur.</p>
+        <p style="margin-top:6px">Without defined standards governing how data should be captured, stored, and validated, AEC's aspiration to become a data-driven organisation remains fundamentally unachievable.</p>
+        <div class="impact">Impact: AEC's goal of real-time, evidence-based decisions is structurally blocked.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 10 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 11: IMPROVEMENTS -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <div class="eyebrow">Part 3 · Data Governance Maturity</div>
+    <h1>Four targeted improvements can move AEC from Level 1 to <em>Level 3 (Defined)</em> within the medium term</h1>
+  </div>
+  <div class="slide-body">
+    <div class="cols-2" style="align-items:stretch">
+      <div class="imp-card">
+        <div class="imp-num">Improvement 1</div>
+        <h3>Establish a Data Governance Operating Model</h3>
+        <p>Form a Data Governance Council composed of senior representatives from operations, regulatory, finance, and IT. Appoint data owners (accountable for accuracy within their domain) and data stewards (responsible for day-to-day management tasks). This federated model gives governance real organisational authority rather than leaving it as a background IT function.</p>
+      </div>
+      <div class="imp-card">
+        <div class="imp-num">Improvement 2</div>
+        <h3>Develop a Data Dictionary and Metadata Management Framework</h3>
+        <p>Build a centralised data dictionary that documents every key data field: what it means, who owns it, where it originates, and how it should be formatted. This eliminates definitional inconsistencies and directly supports traceability requirements demanded by international partners and domestic regulators. Treat metadata management as a core deliverable of the ERP rollout, not an afterthought.</p>
+      </div>
+      <div class="imp-card">
+        <div class="imp-num">Improvement 3</div>
+        <h3>Implement Data Quality Management Processes and Standards</h3>
+        <p>Define clear data quality standards across four dimensions: accuracy, completeness, consistency, and timeliness. Enforce these through automated validation rules built directly into the ERP — mandatory fields, format checks, duplicate detection on customer and permit records. Introduce a regular data quality audit cycle to shift AEC from reactive fire-fighting to systematic quality management.</p>
+      </div>
+      <div class="imp-card">
+        <div class="imp-num">Improvement 4</div>
+        <h3>Introduce Formal Data Policies and Standards</h3>
+        <p>Develop organisation-wide data policies covering data access controls, retention schedules, and data classification — especially given the sensitive nature of explosives-related information. Formal policies signal to the organisation that data is a strategic asset, not a byproduct of operations. This cultural shift is necessary for any long-term governance improvement.</p>
+      </div>
+    </div>
+    <div class="callout green" style="margin-top:12px;font-size:11px">
+      <strong>Outcome:</strong> Taken together, these four improvements establish the governance foundation necessary to support AEC's strategic objectives of digital transformation, international partnership compliance, and data-driven decision making.
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 11 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 12: ARCHITECTURE -->
+<div class="slide" id="s12">
+  <div class="slide-header">
+    <div class="eyebrow">Part 4 · Data Architecture</div>
+    <h1>A five-layer medallion architecture replaces AEC's fragmented silos with an integrated, real-time data platform</h1>
+  </div>
+  <div class="slide-body">
+    <div class="arch-layers">
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#0d2240">Layer 1<br>Source Systems</div>
+        <div class="arch-layer-body">
+          <div class="arch-item">ERP System</div>
+          <div class="arch-item sub">Finance, HR, Procurement, Manufacturing</div>
+          <div class="arch-item">Regulatory Mgmt System</div>
+          <div class="arch-item sub">Permit lifecycle management</div>
+          <div class="arch-item">IoT Sensors</div>
+          <div class="arch-item sub">Real-time production &amp; blasting data</div>
+          <div class="arch-item">Customer Portal</div>
+          <div class="arch-item sub">Self-service permit applications</div>
+        </div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#1a3a6e">Layer 2<br>Integration</div>
+        <div class="arch-layer-body">
+          <div class="arch-item">Apache Kafka</div>
+          <div class="arch-item sub">Event streaming platform</div>
+          <div class="arch-item">API Gateway</div>
+          <div class="arch-item sub">Connects source and downstream systems</div>
+          <div class="arch-item">Data Pipelines</div>
+          <div class="arch-item sub">Ingestion, validation, routing in near real-time</div>
+          <div class="arch-item sub" style="font-style:italic;color:var(--green)">Eliminates manual data transfer between departments</div>
+        </div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#1a56a0">Layer 3<br>Data Platform</div>
+        <div class="arch-layer-body">
+          <div class="arch-item">Bronze Layer</div>
+          <div class="arch-item sub">Raw, immutable records — audit-ready</div>
+          <div class="arch-item">Silver Layer</div>
+          <div class="arch-item sub">Cleaned and standardised data</div>
+          <div class="arch-item">Gold Layer</div>
+          <div class="arch-item sub">Aggregated, business-ready datasets</div>
+          <div class="arch-item">Data Catalogue</div>
+          <div class="arch-item sub">Enforces metadata dictionary</div>
+        </div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#2a7a4b">Layer 4<br>Analytics &amp; Reporting</div>
+        <div class="arch-layer-body">
+          <div class="arch-item">Operational Dashboards</div>
+          <div class="arch-item sub">Production, permits, compliance — real time</div>
+          <div class="arch-item">Self-Service BI</div>
+          <div class="arch-item sub">Power BI / Tableau — replaces manual reports</div>
+          <div class="arch-item">Advanced Analytics</div>
+          <div class="arch-item sub">Demand forecasting, anomaly detection</div>
+          <div class="arch-item">Management Reports</div>
+          <div class="arch-item sub">Automated — no more weeks-long manual cycle</div>
+        </div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#6b2020">Layer 5<br>Governance &amp; Security</div>
+        <div class="arch-layer-body">
+          <div class="arch-item">Data Catalogue / MDM</div>
+          <div class="arch-item sub">Master data management across all layers</div>
+          <div class="arch-item">Audit Trail</div>
+          <div class="arch-item sub">Full chain of custody for every explosive unit</div>
+          <div class="arch-item">Access Control</div>
+          <div class="arch-item sub">Role-based; defence vs. civilian data separation</div>
+          <div class="arch-item">Quality Monitoring</div>
+          <div class="arch-item sub">Automated duplicate detection and validation</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:var(--muted)">
+      <span style="background:var(--light);padding:3px 10px;border-radius:10px">Source</span>
+      <span>→</span>
+      <span style="background:var(--light);padding:3px 10px;border-radius:10px">Integrate</span>
+      <span>→</span>
+      <span style="background:var(--light);padding:3px 10px;border-radius:10px">Store &amp; Refine</span>
+      <span>→</span>
+      <span style="background:var(--light);padding:3px 10px;border-radius:10px">Analyse</span>
+      <span>→</span>
+      <span style="background:var(--light);padding:3px 10px;border-radius:10px">Govern</span>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 12 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 13: ARCH DELIVERS GOALS -->
+<div class="slide" id="s13">
+  <div class="slide-header">
+    <div class="eyebrow">Part 4 · Data Architecture</div>
+    <h1>Each layer of the architecture directly delivers on one of AEC's three strategic goals</h1>
+  </div>
+  <div class="slide-body">
+    <div class="delivery-grid">
+      <div class="delivery-header" style="background:#1a56a0">Operational Efficiency</div>
+      <div class="delivery-header" style="background:#2a7a4b">Data-Driven Decisions</div>
+      <div class="delivery-header" style="background:#6b2020">Regulatory Compliance &amp; Traceability</div>
+
+      <div class="delivery-cell">
+        <div class="dot" style="background:#1a56a0"></div>
+        <div>Layer 1 digitises the paper-based permit workflow via ERP and Regulatory Management System. The 10–15 day, 7-step manual process becomes an automated pipeline with system-enforced SLAs.</div>
+      </div>
+      <div class="delivery-cell">
+        <div class="dot" style="background:#2a7a4b"></div>
+        <div>Layer 3 (Medallion) provides management with dependable, consistent datasets instead of contradictory figures from multiple spreadsheets. Executives query operational performance in real time instead of waiting weeks for manually compiled reports.</div>
+      </div>
+      <div class="delivery-cell">
+        <div class="dot" style="background:#6b2020"></div>
+        <div>Layer 3's Bronze layer stores immutable raw records. Combined with Layer 5's audit trail component, every unit of explosive material has a complete chain of custody from manufacture to permit distribution to blasting usage.</div>
+      </div>
+
+      <div class="delivery-cell">
+        <div class="dot" style="background:#1a56a0"></div>
+        <div>Layer 2 eliminates manual data re-entry between departments — a major source of delay and error today. Layer 4 dashboards give supervisors real-time visibility into production flow, permit queues, and bottlenecks.</div>
+      </div>
+      <div class="delivery-cell">
+        <div class="dot" style="background:#2a7a4b"></div>
+        <div>Advanced analytics in Layer 4 enables demand forecasting for explosive materials, production planning, and early detection of compliance anomalies — directly addressing management's stated goal of switching from intuition to evidence-based decisions.</div>
+      </div>
+      <div class="delivery-cell">
+        <div class="dot" style="background:#6b2020"></div>
+        <div>Role-based access control in Layer 5 ensures sensitive defence-sector data is kept separate from civilian regulatory data. This satisfies AEC's security clearance requirements and the evidence demands of international joint venture partners.</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 13 of 14</span></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ SLIDE 14: CONCLUSION -->
+<div class="slide" id="s14">
+  <div class="slide-header">
+    <div class="eyebrow">Conclusion</div>
+    <h1>AEC must close its governance gap <em>before</em> the ERP goes live — or risk embedding today's problems at scale</h1>
+  </div>
+  <div class="slide-body">
+    <div class="cols-2" style="gap:20px;flex:1">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card accent-red">
+          <div class="card-tag" style="color:var(--red)">Where AEC Is Today</div>
+          <ul style="gap:6px">
+            <li>Level 1 (Initial) on DAMA DMM across most dimensions</li>
+            <li>No data ownership, no governance structures, no quality monitoring</li>
+            <li>Fragmented systems: MySQL, PHP, Excel, Python scripts — poorly integrated</li>
+            <li>Management reports produced manually, arriving weeks late</li>
+            <li>5 strategic risks that all trace back to data deficits</li>
+          </ul>
+        </div>
+        <div class="card accent-amber">
+          <div class="card-tag" style="color:var(--amber)">The Critical Risk</div>
+          <p>If AEC implements the ERP without first establishing data ownership, a data dictionary, and quality standards, the new system will simply automate the existing mess at greater speed and cost. The ERP is an enabler, not a solution — governance must come first.</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card accent-green">
+          <div class="card-tag" style="color:var(--green)">Where AEC Should Be (Medium Term)</div>
+          <ul style="gap:6px">
+            <li>Level 3 (Defined) — documented, standardised data processes</li>
+            <li>Data Governance Council with real authority and executive backing</li>
+            <li>Centralised data dictionary embedded in ERP rollout</li>
+            <li>Automated quality validation: format checks, duplicate detection, mandatory fields</li>
+            <li>Real-time operational dashboards replacing manual spreadsheet reports</li>
+            <li>Full explosive material traceability chain satisfying international partners</li>
+          </ul>
+        </div>
+        <div class="callout green">
+          <strong>Bottom line:</strong> AEC's transformation from a paper-based, intuition-driven organisation to a data-driven enterprise is technically achievable. The five-layer medallion architecture provides the platform. The four governance improvements provide the foundation. The sequence matters: govern first, then digitise.
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:32px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--muted);text-align:center"><strong style="color:var(--navy);display:block;font-size:13px">Nqabisa Taliwe</strong>3665298</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center"><strong style="color:var(--navy);display:block;font-size:13px">Luntukazi Tsobo</strong>3946498</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center"><strong style="color:var(--navy);display:block;font-size:13px">Vhugala Tshitshonga</strong>4622563</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center"><strong style="color:var(--navy);display:block;font-size:13px">Elokusa Zondi</strong>4346549</div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>BIA 711 · Group 7 · AEC</span><span>Slide 14 of 14</span></div>
+</div>
+
+</div><!-- /.deck -->
+
+<!-- ── NAVIGATION ───────────────────────────────────────────────────────────── -->
+<div class="nav" id="nav">
+  <button class="nav-btn" id="prev" title="Previous (←)">&#8592;</button>
+  <div class="nav-dots" id="dots"></div>
+  <span class="nav-counter" id="counter">1 / 14</span>
+  <button class="nav-btn" id="next" title="Next (→)">&#8594;</button>
+</div>
+
+<script>
+  const TOTAL = 14;
+  let current = 1;
+
+  const slides  = Array.from({length: TOTAL}, (_,i) => document.getElementById('s'+(i+1)));
+  const dotsEl  = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+
+  // Build dots
+  for (let i = 1; i <= TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 1 ? ' active' : '');
+    d.addEventListener('click', () => go(i));
+    dotsEl.appendChild(d);
+  }
+
+  function go(n) {
+    if (n < 1 || n > TOTAL) return;
+    slides[current-1].classList.remove('active');
+    dotsEl.children[current-1].classList.remove('active');
+    current = n;
+    slides[current-1].classList.add('active');
+    dotsEl.children[current-1].classList.add('active');
+    counter.textContent = current + ' / ' + TOTAL;
+  }
+
+  document.getElementById('prev').addEventListener('click', () => go(current - 1));
+  document.getElementById('next').addEventListener('click', () => go(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); go(current - 1); }
+    if (e.key === 'Home') go(1);
+    if (e.key === 'End')  go(TOTAL);
+  });
+
+  // Touch/swipe
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend',   e => {
+    const dx = tx - e.changedTouches[0].clientX;
+    if (Math.abs(dx) > 40) go(dx > 0 ? current + 1 : current - 1);
+  });
+</script>
+</body>
+</html>
